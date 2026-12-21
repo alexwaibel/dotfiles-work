@@ -75,10 +75,15 @@ Rules:
   share the canonical repo's object store) without approval prompts.
 - Create with:
   ```bash
-  git -C ~/repos/<repo> worktree add ~/repos/worktrees/<repo>/<slug> -b <branchPrefix><slug>
+  git -C {{ .chezmoi.homeDir }}/repos/<repo> worktree add {{ .chezmoi.homeDir }}/repos/worktrees/<repo>/<slug> -b <branchPrefix><slug>
   ```
-- Remove a finished worktree with `git -C ~/repos/<repo> worktree remove <path>` — don't `rm -rf`
+- Remove a finished worktree with `git -C {{ .chezmoi.homeDir }}/repos/<repo> worktree remove <path>` — don't `rm -rf`
   the directory, which leaves a dangling registration needing `git worktree prune`.
+- In git commands that contact a remote (`fetch`, `pull`, `push`, `clone`, `ls-remote`, partial-clone
+  blob fetches), write the repository path or URL literally and absolutely, e.g.
+  `git -C {{ .chezmoi.homeDir }}/repos/<repo> fetch`. Never use `~`, `$HOME`, or shell variables there:
+  the sandbox attaches Azure DevOps credentials only when it can resolve the target repository,
+  and otherwise git fails with `could not read Username ... terminal prompts disabled`.
 
 # Docker Sandbox Delegation
 
