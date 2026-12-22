@@ -2,9 +2,14 @@
 	name = {{ .name }}
 	email = {{ .email }}
 
-[credential "azrepos:org/{{ .ado.org }}"]
-	username = {{ .email }}
-	azureAuthority = https://login.microsoftonline.com/{{ .tenantId }}
+{{- $orgs := list .ado.org }}
+{{- range (dig "repos" (list) .ado) }}{{ with dig "org" "" . }}{{ $orgs = append $orgs . }}{{ end }}{{ end }}
+{{- range ($orgs | uniq) }}
+
+[credential "azrepos:org/{{ . }}"]
+	username = {{ $.email }}
+	azureAuthority = https://login.microsoftonline.com/{{ $.tenantId }}
+{{- end }}
 
 [core]
 	autocrlf = false

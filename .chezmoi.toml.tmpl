@@ -11,14 +11,21 @@
     areaPath = '{{ promptStringOnce $ado "areaPath" "Work item area path (e.g. Project\\Area\\SubArea)" }}'
     branchPrefix = "{{ promptStringOnce $ado "branchPrefix" "Git branch prefix for agent-authored work (e.g. alias/agent/)" }}"
 
-{{- $repos := dig "ado" (dict) . | dig "repos" (list (dict)) }}
-{{- $repo0 := index $repos 0 }}
+{{- $repos := dig "repos" (list) $ado }}
+{{- if not $repos }}{{ $repos = list (dict) }}{{ end }}
 # Repos: each maps a git repo to its ADO project for PR/work-item linking.
-# Add more [[data.ado.repos]] blocks below for additional repos.
+# Add more [[data.ado.repos]] blocks to ~/.config/chezmoi/chezmoi.toml for
+# additional repos. Set `org` when the repo lives outside data.ado.org; each
+# distinct org gets a git credential block in ~/.gitconfig.
+{{- range $repos }}
 [[data.ado.repos]]
-    name = "{{ promptStringOnce $repo0 "name" "Repo name" }}"
-    path = "{{ promptStringOnce $repo0 "path" "Repo local path (e.g. ~/repos/my-repo)" }}"
-    adoProject = "{{ promptStringOnce $repo0 "adoProject" "ADO project containing this repo (may differ from the board project)" }}"
+    name = "{{ promptStringOnce . "name" "Repo name" }}"
+    path = "{{ promptStringOnce . "path" "Repo local path (e.g. ~/repos/my-repo)" }}"
+    adoProject = "{{ promptStringOnce . "adoProject" "ADO project containing this repo (may differ from the board project)" }}"
+{{- with dig "org" "" . }}
+    org = "{{ . }}"
+{{- end }}
+{{- end }}
 
 {{- $mcpTool := dig "mcpTool" (dict) . }}
 [data.mcpTool]
