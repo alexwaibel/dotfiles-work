@@ -7,6 +7,7 @@
   (printf "%s/.copilot/hooks" $home)
   (printf "%s/.cache/copilot" $home)
   (printf "%s/.ssh-agent/known_hosts" $home)
+  "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"
 -}}
 {{- $readwritePaths := list
   "/tmp"
@@ -25,6 +26,7 @@
     "type" "command"
     "bash" "if [[ ! -f ~/.copilot/hooks/guard-safe-shell.sh ]]; then printf '%s\\n' '{\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Required preToolUse hook is missing: ~/.copilot/hooks/guard-safe-shell.sh. Run chezmoi apply --force to restore it.\"}'; else exec bash ~/.copilot/hooks/guard-safe-shell.sh; fi"
     "timeoutSec" 5
+    "cwd" (printf "%s/.copilot/hooks" $home)
   ))
 ) -}}
 {{- $settings = $settings | setValueAtPath "sandbox" (dict
