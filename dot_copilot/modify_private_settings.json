@@ -105,5 +105,7 @@
   "https://eng.ms"
   "https://westus2-2.in.applicationinsights.azure.com"
 ) -}}
-{{- $settings = $settings | setValueAtPath "colorMode" "default" -}}
+{{- /* Drop keys earlier versions of this template wrote that Copilot now rejects. */ -}}
+{{- $settings = omit $settings "version" "effortLevel" "colorMode" -}}
+{{- $settings = $settings | setValueAtPath "theme" "default" -}}
 {{ $settings | toPrettyJson }}
