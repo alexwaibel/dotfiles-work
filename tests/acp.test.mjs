@@ -59,7 +59,7 @@ test("acp defaults to interactive execution and preserves explicit mode choices"
   }
 });
 
-test("Windows acp shares approvals and preserves explicit mode and model choices", t => {
+test("Windows acp shares approvals, reports to the session hub, and preserves explicit choices", t => {
   const root = mkdtempSync("/mnt/c/Users/" + process.env.USER + "/AppData/Local/Temp/acp-ps1-test-");
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const windowsRoot = execFileSync("wslpath", ["-w", root], { encoding: "utf8" }).trim();
@@ -75,7 +75,10 @@ test("Windows acp shares approvals and preserves explicit mode and model choices
   ], { cwd: root, encoding: "utf8" }));
   const { acp, copilot } = JSON.parse(execFileSync("chezmoi", ["data", "--format", "json"], { encoding: "utf8" }));
   const defaults = invoke([]);
-  assert.deepEqual(defaults.slice(0, 5), ["copilot", "--mode", "interactive", "--model", copilot.defaults.model]);
+  assert.deepEqual(defaults.slice(0, 6), ["copilot", "--hub", "--mode", "interactive", "--model", copilot.defaults.model]);
+  assert.ok(!invoke(["--no-hub"]).some(arg => arg === "--hub" || arg === "--no-hub"));
+  assert.equal(invoke(["--hub"]).filter(arg => arg === "--hub").length, 1);
+  assert.deepEqual(invoke(["--prompt", "--no-hub"]).slice(-2), ["--prompt", "--no-hub"]);
   const approvals = defaults.filter(arg => arg.startsWith("--allow-tool=shell("));
   assert.deepEqual(approvals, [...acp.shellApprovals.windows, ...acp.shellApprovals.common].map(rule => `--allow-tool=shell(${rule})`));
   assert.ok(defaults.includes("--allow-tool=sbx-host(exec)"));
@@ -87,5 +90,5 @@ test("Windows acp shares approvals and preserves explicit mode and model choices
     assert.ok(!args.includes(replaced));
   }
   assert.ok(!invoke(["--prompt", "--autopilot"]).includes("interactive"));
-  assert.deepEqual(invoke(["--interactive", "--autopilot"]).slice(0, 3), ["copilot", "--mode", "interactive"]);
+  assert.deepEqual(invoke(["--interactive", "--autopilot"]).slice(0, 4), ["copilot", "--hub", "--mode", "interactive"]);
 });
