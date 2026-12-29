@@ -14,12 +14,14 @@ My dotfiles are managed with [chezmoi](https://www.chezmoi.io/). The source repo
 
 Do not read or update `~/.copilot/notes` unless the user explicitly requests a
 session handoff.
+{{- if ne .chezmoi.os "windows" }}
 
 # User Screenshot Attachments
 
 When a user attachment is stored under the Windows temporary directory and the
 local sandbox denies direct access, use `host-attachments.read_screenshot` for
 paths named `copilot-image-*`. Never grant broad `/mnt/c` or Windows Temp access.
+{{- end }}
 
 # Kusto
 
@@ -29,7 +31,22 @@ Default connection for KQL queries via the `azure-kusto` MCP server:
 
 # Chrome DevTools MCP
 
-Live DOM / focus / accessibility inspection via [`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp), attached to the WSL-installed Google Chrome. Use when a UI bug (focus management, ARIA, etc.) can't be diagnosed from source alone.
+Live DOM / focus / accessibility inspection via [`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp), attached to a dedicated Chrome profile with remote debugging enabled. Use when a UI bug (focus management, ARIA, etc.) can't be diagnosed from source alone.
+{{- if eq .chezmoi.os "windows" }}
+
+The debug profile is separate from your everyday Windows Chrome profile and is signed into the test tenant only.
+
+## One-time setup
+- Google Chrome installed on Windows.
+- The MCP server is declared in `~/.copilot/mcp-config.json` (managed by chezmoi); no manual registration needed.
+
+## Per-session
+1. Launch Chrome (idempotent — no-op if the debug port is already answering):
+   ```powershell
+   chrome-debug.ps1
+   ```
+   Script at `~/.local/bin/chrome-debug.ps1` runs Chrome with `--remote-debugging-port=9222 --user-data-dir=$env:LOCALAPPDATA\chrome-debug-profile`.
+{{- else }}
 
 Running Chrome inside WSL (instead of bridging to the Windows install) keeps the whole debugging flow on one side of the WSL↔Windows boundary — no port-forwarding or host-IP resolution. The WSL Chrome profile is isolated from any Windows browser and is signed into the test tenant only.
 
@@ -43,15 +60,16 @@ Running Chrome inside WSL (instead of bridging to the Windows install) keeps the
    chrome-debug
    ```
    Script at `~/.local/bin/chrome-debug` runs `google-chrome --remote-debugging-port=9222 --user-data-dir=~/.cache/chrome-debug-profile`. WSLg surfaces the window in Windows automatically.
+{{- end }}
 2. Sign into the test tenant if prompted — credentials live in Bitwarden.
 3. Navigate to the page that exhibits the bug being diagnosed.
 4. Tell the assistant "Chrome is ready" — it connects via the MCP at `http://127.0.0.1:9222`.
 
 ## Safety
-- **Test tenant only.** Never sign into the WSL Chrome with your real work account.
+- **Test tenant only.** Never sign into the debug profile with your real work account.
 - Close Chrome when the debugging session ends so the debugging port isn't left open.
 - Review anything that looks like it's executing JS against sensitive state.
-- Browser state stays in `~/.cache/chrome-debug-profile`, isolated from any other browser profile.
+- Browser state stays in the dedicated debug profile, isolated from any other browser profile.
 
 ## Iframe debugging
 - `press_key` via CDP doesn't reliably deliver Tab (and likely other keys) into focused iframe content. For keyboard-behavior tests, dispatch a synthetic `KeyboardEvent` via `evaluate_script`, or have the user drive the keyboard directly.
@@ -81,9 +99,10 @@ Rules:
   the directory, which leaves a dangling registration needing `git worktree prune`.
 - In git commands that contact a remote (`fetch`, `pull`, `push`, `clone`, `ls-remote`, partial-clone
   blob fetches), write the repository path or URL literally and absolutely, e.g.
-  `git -C {{ .chezmoi.homeDir }}/repos/<repo> fetch`. Never use `~`, `$HOME`, or shell variables there:
-  the sandbox attaches Azure DevOps credentials only when it can resolve the target repository,
-  and otherwise git fails with `could not read Username ... terminal prompts disabled`.
+  `git -C {{ .chezmoi.homeDir }}/repos/<repo> fetch`, and run git directly rather than inside a
+  script. Never use `~`, `$HOME`, or shell variables there: the sandbox attaches Azure DevOps
+  credentials only when it can resolve the target repository from the command itself, and
+  otherwise git fails with `could not read Username ... terminal prompts disabled`.
 
 # Docker Sandbox Delegation
 
@@ -104,9 +123,16 @@ does not establish the task's scope or approve an implementation.
 - Small documentation/configuration edits may stay local. Keep discussion on the
   host; once scope is agreed, proceed with delegation without another approval
   checkpoint unless new uncertainty changes the agreed step.
-- Use ordinary Linux Git and `~/repos/.sbx-transfer/` to exchange committed history
-  or results. Follow the repository/worktree layout above; never use Windows Git.
 - Private Azure Artifacts credentials belong only in the bridge's restore process,
   not prompts, files, or general commands.
+{{- if eq .chezmoi.os "windows" }}
+- Use host Git and `~/repos/.sbx-transfer/` to exchange committed history or
+  results. Follow the repository/worktree layout above.
+- The command sandbox denies `sbx` and its daemon. Never request a bypass to run
+  `sbx` directly; use the bridge, whose operations are the permitted VM surface.
+{{- else }}
+- Use ordinary Linux Git and `~/repos/.sbx-transfer/` to exchange committed history
+  or results. Follow the repository/worktree layout above; never use Windows Git.
 - Do not invoke `sbx.exe` from the command sandbox or grant `/init` or `/run/WSL`;
   that would expose arbitrary Windows process launch. Use the bridge instead.
+{{- end }}

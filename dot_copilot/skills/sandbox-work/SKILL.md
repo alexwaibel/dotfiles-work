@@ -68,13 +68,12 @@ publishes. Windows executable/path handling stays inside the bridge.
 After the discussion checkpoint:
 
 1. Choose a descriptive VM name and call `create` (or reuse a VM from `list`).
-2. Select the intended committed revision with ordinary Linux Git on the host.
-   Stage a self-contained bundle in `~/repos/.sbx-transfer/`. For example:
+2. Select the intended committed revision with host Git. Stage a
+   self-contained bundle in `~/repos/.sbx-transfer/`, creating the directory
+   if needed. For example:
 
-   ```bash
-   mkdir -p ~/repos/.sbx-transfer
-   git -C /absolute/canonical/repo bundle create \
-     ~/repos/.sbx-transfer/experiment.bundle HEAD
+   ```
+   git -C /absolute/canonical/repo bundle create ~/repos/.sbx-transfer/experiment.bundle HEAD
    ```
 
    `HEAD` is an example, not a default policy: fetch and select the task's
@@ -116,12 +115,11 @@ After the discussion checkpoint:
    Do not include host credentials or unrelated conversation.
 6. Retrieve the result in whatever form is useful: a file, patch, or Git bundle.
    For committed results, create a bundle in the VM, copy it back, and verify
-   and fetch it using host Linux Git before reviewing. For example:
+   and fetch it using host Git before reviewing. For example:
 
-   ```bash
+   ```
    git -C /absolute/canonical/repo bundle verify /returned/download/path
-   git -C /absolute/canonical/repo fetch /returned/download/path \
-     HEAD:refs/review/experiment
+   git -C /absolute/canonical/repo fetch /returned/download/path HEAD:refs/review/experiment
    ```
 
    Review and integrate in a host worktree under `~/repos/worktrees/`. Never

@@ -16,5 +16,6 @@ access.
 - Restores private dependencies using process-scoped Azure Artifacts
   credentials, with lifecycle scripts disabled.
 
-The adapter handles Windows executable discovery and path translation.
-Package authentication uses Windows AzureAuth; host Git operations use Linux Git.
+The adapter runs natively on Windows, or from WSL with Windows executable
+discovery and path translation. Package authentication uses Windows AzureAuth;
+host Git operations use the host's own Git.

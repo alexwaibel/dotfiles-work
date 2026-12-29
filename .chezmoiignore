@@ -5,6 +5,9 @@ configure-windows-user.ps1
 install-windows-tools.ps1
 .chezmoiscripts/10-install-windows-tools.ps1
 .chezmoiscripts/80-configure-windows-user.ps1
+.chezmoiscripts/install-sbx-host-mcp.ps1
+.local/bin/acp.ps1
+.local/bin/chrome-debug.ps1
 {{ end }}
 
 {{ if ne .chezmoi.os "linux" }}
@@ -24,10 +27,19 @@ install-host-attachments-mcp.sh
 .ssh-agent/known_hosts
 .local/bin/ado-npm-auth-wsl
 .local/bin/sbx-work
-.local/share/sbx-host-mcp
-.local/share/sbx-host-mcp/**
-.local/share/sbx-copilot-profile
-.local/share/sbx-copilot-profile/**
+.local/bin/acp
+.local/bin/chrome-debug
+.local/bin/check-copilot-skill-updates
+.copilot/hooks
+.copilot/hooks/**
+.copilot/skills/audit-mcp-tools
+.copilot/skills/audit-mcp-tools/**
+.copilot/skills/capture-idea
+.copilot/skills/capture-idea/**
+.copilot/skills/check-skill-updates
+.copilot/skills/check-skill-updates/**
+.copilot/skills/daily
+.copilot/skills/daily/**
 .local/share/host-attachments-mcp
 .local/share/host-attachments-mcp/**
 .local/share/sbx-git-shim

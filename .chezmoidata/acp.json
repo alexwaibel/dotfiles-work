@@ -1,0 +1,43 @@
+{
+  "acp": {
+    "shellApprovals": {
+      "common": [
+        "jq:*",
+        "git status:*",
+        "git diff:*",
+        "git log:*",
+        "git blame:*",
+        "git show:*",
+        "git rev-parse:*",
+        "git grep:*",
+        "git ls-files:*",
+        "git merge-base:*",
+        "git rev-list:*",
+        "git describe:*",
+        "git remote -v",
+        "git config --get:*",
+        "git config --get-regexp:*"
+      ],
+      "linux": [
+        "date:*",
+        "pwd",
+        "ls:*",
+        "cat:*",
+        "head:*",
+        "tail:*",
+        "wc:*",
+        "grep:*",
+        "file:*",
+        "stat:*",
+        "diff:*",
+        "cmp:*",
+        "readlink:*",
+        "realpath:*",
+        "rg --no-config:*",
+        "sort:*",
+        "find:*"
+      ],
+      "windows": []
+    }
+  }
+}

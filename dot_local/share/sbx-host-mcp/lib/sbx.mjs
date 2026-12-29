@@ -1,13 +1,20 @@
 import { spawn } from "node:child_process";
 import { access, constants } from "node:fs/promises";
-import { join } from "node:path";
+import { posix, win32 } from "node:path";
 import { run } from "./runtime.mjs";
 
-/** Locate sbx and adapt host paths and environment forwarding for Windows interop. */
-export async function createSbx({ env = process.env } = {}) {
+/** Locate sbx; adapt paths and environment only when WSL invokes the Windows executable. */
+export async function createSbx({ env = process.env, platform = process.platform } = {}) {
+  const native = platform === "win32";
+  const path = native ? win32 : posix;
+  // Windows environment copies keep the original "Path" key casing.
+  const searchPath = Object.entries(env).find(([key]) => key.toUpperCase() === "PATH")?.[1] || "";
   const candidates = env.SBX_WORK_SBX_BIN ? [env.SBX_WORK_SBX_BIN] : [
-    ...(env.PATH || "").split(":").flatMap(path => [join(path, "sbx"), join(path, "sbx.exe")]),
-    `/mnt/c/Users/${env.USER}/AppData/Local/DockerSandboxes/bin/sbx.exe`,
+    ...searchPath.split(path.delimiter).filter(Boolean)
+      .flatMap(directory => [path.join(directory, "sbx"), path.join(directory, "sbx.exe")]),
+    native
+      ? path.join(env.LOCALAPPDATA || "", "DockerSandboxes", "bin", "sbx.exe")
+      : `/mnt/c/Users/${env.USER}/AppData/Local/DockerSandboxes/bin/sbx.exe`,
   ];
   let executable;
   for (const candidate of candidates) {
@@ -15,17 +22,17 @@ export async function createSbx({ env = process.env } = {}) {
     catch (error) { if (!["ENOENT", "EACCES", "ENOTDIR"].includes(error.code)) throw error; }
   }
   if (!executable) throw new Error("sbx not found; set SBX_WORK_SBX_BIN");
-  const windows = executable.endsWith(".exe");
+  const interop = !native && executable.endsWith(".exe");
   /** Disable prompts so native operations fail rather than wait for terminal input. */
   const args = values => [values[0], "--no-input", ...values.slice(1)];
-  /** Convert host paths only when invoking the Windows executable. */
-  const hostPath = path => windows ? run("wslpath", ["-w", path], { env }) : Promise.resolve(path);
+  /** Convert host paths only when WSL invokes the Windows executable. */
+  const hostPath = value => interop ? run("wslpath", ["-w", value], { env }) : Promise.resolve(value);
 
   /** Forward explicit variables across the WSL boundary through WSLENV. */
   function environment(values = {}) {
     return {
       ...env, ...values,
-      ...(windows && Object.keys(values).length ? {
+      ...(interop && Object.keys(values).length ? {
         WSLENV: [env.WSLENV, ...Object.keys(values)].filter(Boolean).join(":"),
       } : {}),
     };

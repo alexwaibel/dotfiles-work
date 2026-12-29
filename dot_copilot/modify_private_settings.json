@@ -1,26 +1,43 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- $home := .chezmoi.homeDir -}}
 {{- $settings := .chezmoi.stdin | default "{}" | fromJson -}}
-{{- $readonlyPaths := list
-  (printf "%s/.nvm" $home)
-  "/proc/sys/kernel/random/uuid"
-  (printf "%s/.copilot/hooks" $home)
-  (printf "%s/.cache/copilot" $home)
-  (printf "%s/.ssh-agent/known_hosts" $home)
-  "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"
+{{- $sandbox := dict
+  "enabled" true
+  "addCurrentWorkingDirectory" false
+  "allowBypass" true
+  "sandboxMcpServers" false
 -}}
-{{- $readwritePaths := list
-  "/tmp"
-  (printf "%s/repos" $home)
-  (printf "%s/.copilot/notes" $home)
-  (printf "%s/.cache/chrome-debug-profile" $home)
-  (printf "%s/.cache/chrome-devtools-mcp" $home)
-  (printf "%s/.cache/fontconfig" $home)
-  (printf "%s/.cache/google-chrome" $home)
-  (printf "%s/.cache/mesa_shader_cache" $home)
-  (printf "%s/.cache/ms-playwright" $home)
-  (printf "%s/.npm" $home)
--}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- /* Validated policy for a native orchestrator: the shell cannot reach sbx, its
+       daemon pipe or loopback ports, MCP sign-in state, or Copilot's own settings.
+       Local network access is required on Windows for the Git credential proxy;
+       the sbx daemon pipe and ports stay blocked with it enabled. */ -}}
+{{- $winHome := $home | replace "/" "\\" -}}
+{{- $drive := splitList "\\" $winHome | first -}}
+{{- $sandbox = merge (dict
+  "auth" (dict "git" true "gh" false)
+  "userPolicy" (dict
+    "filesystem" (dict
+      "readwritePaths" (list
+        (printf "%s\\repos" $winHome)
+        (printf "%s\\.copilot\\notes" $winHome)
+        (printf "%s\\AppData\\Local\\Temp" $winHome)
+      )
+      "deniedPaths" (list
+        (printf "%s\\.ssh" $winHome)
+        (printf "%s\\AppData\\Roaming\\%s" $winHome .mcpTool.command)
+        (printf "%s\\AppData\\Local\\DockerSandboxes" $winHome)
+      )
+      "enumeratePaths" (list (printf "%s\\" $drive))
+      "clearPolicyOnExit" true
+    )
+    "network" (dict
+      "allowOutbound" true
+      "allowLocalNetwork" true
+    )
+  )
+) $sandbox -}}
+{{- else -}}
 {{- $settings = $settings | setValueAtPath "hooks" (dict
   "preToolUse" (list (dict
     "type" "command"
@@ -29,15 +46,29 @@
     "cwd" (printf "%s/.copilot/hooks" $home)
   ))
 ) -}}
-{{- $settings = $settings | setValueAtPath "sandbox" (dict
-  "enabled" true
-  "addCurrentWorkingDirectory" false
-  "allowBypass" true
-  "sandboxMcpServers" false
+{{- $sandbox = merge (dict
   "userPolicy" (dict
     "filesystem" (dict
-      "readwritePaths" $readwritePaths
-      "readonlyPaths" $readonlyPaths
+      "readwritePaths" (list
+        "/tmp"
+        (printf "%s/repos" $home)
+        (printf "%s/.copilot/notes" $home)
+        (printf "%s/.cache/chrome-debug-profile" $home)
+        (printf "%s/.cache/chrome-devtools-mcp" $home)
+        (printf "%s/.cache/fontconfig" $home)
+        (printf "%s/.cache/google-chrome" $home)
+        (printf "%s/.cache/mesa_shader_cache" $home)
+        (printf "%s/.cache/ms-playwright" $home)
+        (printf "%s/.npm" $home)
+      )
+      "readonlyPaths" (list
+        (printf "%s/.nvm" $home)
+        "/proc/sys/kernel/random/uuid"
+        (printf "%s/.copilot/hooks" $home)
+        (printf "%s/.cache/copilot" $home)
+        (printf "%s/.ssh-agent/known_hosts" $home)
+        "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"
+      )
       "deniedPaths" (list
         (printf "%s/.ssh" $home)
         (printf "%s/.aws" $home)
@@ -49,7 +80,9 @@
       "allowLocalNetwork" true
     )
   )
-) -}}
+) $sandbox -}}
+{{- end -}}
+{{- $settings = $settings | setValueAtPath "sandbox" $sandbox -}}
 {{- $settings = $settings | setValueAtPath "footer" (dict
   "showModelEffort" true
   "showDirectory" true

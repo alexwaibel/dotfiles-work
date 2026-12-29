@@ -3,6 +3,7 @@ import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createBridge } from "../lib/bridge.mjs";
+import { createSbx } from "../lib/sbx.mjs";
 import { fixture, git, log } from "./helpers.mjs";
 
 test("mountless VM primitives need no repository or workflow registration", async t => {
@@ -94,4 +95,15 @@ test("ordinary Git bundles support experiment checkout and exact result retrieva
   await git(repo, "fetch", downloaded.path, "HEAD:refs/review/experiment");
   assert.equal(await git(repo, "rev-parse", "refs/review/experiment"), outcome.output.split("\n").at(-1));
   assert.equal(await git(repo, "status", "--porcelain"), "");
+});
+
+test("native Windows sbx uses host paths and environment without WSL translation", async t => {
+  const paths = await fixture(t);
+  const bin = join(paths.root, "windows-bin");
+  await mkdir(bin);
+  await writeFile(join(bin, "sbx.exe"), `#!${process.execPath}\nconsole.log(JSON.stringify({ args: process.argv.slice(2), wslenv: process.env.WSLENV ?? null, token: process.env.TOKEN }));\n`, { mode: 0o700 });
+  const sbx = await createSbx({ platform: "win32", env: { SBX_WORK_SBX_BIN: join(bin, "sbx.exe"), TOKEN: "unset" } });
+  assert.equal(await sbx.hostPath("C:\\Users\\agent\\profile"), "C:\\Users\\agent\\profile");
+  const output = JSON.parse(await sbx.call(["create", "--kit", "C:\\Users\\agent\\profile"], { variables: { TOKEN: "process-only" } }));
+  assert.deepEqual(output, { args: ["create", "--no-input", "--kit", "C:\\Users\\agent\\profile"], wslenv: null, token: "process-only" });
 });

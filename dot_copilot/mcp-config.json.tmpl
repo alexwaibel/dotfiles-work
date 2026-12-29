@@ -61,6 +61,12 @@
       "command": "cmd",
       "args": ["/c", "npx", "-y", "chrome-devtools-mcp@{{ .versions.chromeDevtoolsMcp }}", "--browser-url", "http://127.0.0.1:9222", "--no-usage-statistics"],
       "tools": {{ $chromeDevtoolsTools | toJson }}
+    },
+    "sbx-host": {
+      "type": "local",
+      "command": "node",
+      "args": ["{{ .chezmoi.homeDir }}/.local/share/sbx-host-mcp/server.mjs"],
+      "tools": {{ $sbxHostTools | toJson }}
     }
 {{- else }}
     "azure-devops": {

@@ -54,6 +54,29 @@ if (Get-Command sbx -ErrorAction SilentlyContinue) {
     sbx daemon restart
 }
 
+# Sandboxed Git authentication sends requests through Copilot's local proxy.
+# Other sandboxed tools reaching those credential hosts need its CA in machine
+# trust; the CA is name-constrained to Copilot's credential hosts.
+if (Get-Command copilot -ErrorAction SilentlyContinue) {
+    $copilotHome = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $env:USERPROFILE '.copilot' }
+    if (-not (Test-Path (Join-Path $copilotHome 'credential-proxy-ca\ca.pem'))) {
+        copilot sandbox ca create
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to create the Copilot proxy CA.' }
+    }
+    copilot sandbox ca status | Out-Null
+    if ($LASTEXITCODE -eq 5) {
+        copilot sandbox ca rotate
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to rotate the Copilot proxy CA.' }
+        copilot sandbox ca status | Out-Null
+    }
+    if ($LASTEXITCODE -eq 3) {
+        copilot sandbox ca trust
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to trust the Copilot proxy CA.' }
+    } elseif ($LASTEXITCODE -notin 0, 4) {
+        Write-Warning 'Could not read Copilot proxy CA trust status.'
+    }
+}
+
 $wtSettings = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
 if (Test-Path $wtSettings) {
     $gruvboxScheme = @{

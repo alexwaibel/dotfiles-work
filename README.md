@@ -132,15 +132,17 @@ Windows credential store and is injected by Docker's proxy rather than copied in
 The Windows user-configuration script disables sandbox SSH-agent forwarding, host-browser
 opening, FUSE/SYS_ADMIN, and Docker telemetry, then restarts the daemon. Those managed
 settings are intentionally not repeated as manual setup commands here.
+The same script creates Copilot's command-sandbox proxy CA and adds it to machine trust
+(one administrator prompt). The CA is name-constrained to Copilot's credential hosts, so
+sandboxed tools other than Git can reach `github.com` and `dev.azure.com`.
 Chezmoi also installs a narrow Windows Git compatibility shim for Docker
 Sandboxes v0.51 with Git 2.56. It changes only Docker's invalid
 `-c core.hooksPath=` override to `core.hooksPath=NUL`, enabling native clone mode
 for allowlisted WSL repositories.
 
-The WSL `sbx-host` MCP bridge fills only the current WSL integration gaps. Invoke the
-`sandbox-work` skill from a Copilot session; it uses schema-constrained host tools for seed,
-noninteractive Copilot dispatch, export, and exceptional follow-up sync. Seed restores
-detected Azure Artifacts dependencies before the agent starts.
+The `sbx-host` MCP bridge exposes VM lifecycle, foreground execution, staged file copy, and
+constrained private-package restore; the `sandbox-work` skill composes them with ordinary host
+Git. It runs natively on Windows or from WSL.
 Azure authentication runs through Windows PowerShell so Conditional Access uses the signed-in
 Windows session rather than launching a browser inside WSL.
 Interactive attachment remains available for diagnostics:

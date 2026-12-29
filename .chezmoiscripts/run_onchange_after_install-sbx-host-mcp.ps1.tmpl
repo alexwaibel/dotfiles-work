@@ -1,0 +1,17 @@
+{{- if eq .chezmoi.os "windows" }}
+# package-lock hash: {{ include "dot_local/share/sbx-host-mcp/package-lock.json" | sha256sum }}
+
+#Requires -Version 5.1
+$ErrorActionPreference = 'Stop'
+
+# Use the user's configured npm registry; the public registry is blocked on
+# corporate Windows networks.
+npm ci `
+    --prefix (Join-Path $env:USERPROFILE '.local\share\sbx-host-mcp') `
+    --ignore-scripts `
+    --no-audit `
+    --no-fund
+if ($LASTEXITCODE -ne 0) { throw 'npm ci failed for sbx-host-mcp.' }
+{{- else }}
+# Windows-only sbx-host-mcp dependency installation.
+{{- end }}

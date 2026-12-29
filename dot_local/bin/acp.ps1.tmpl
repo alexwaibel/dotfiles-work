@@ -1,0 +1,64 @@
+# Launches Copilot interactively with a narrow safe-tool allowlist.
+#
+# PowerShell counterpart of the Linux acp launcher. Shell approvals come from
+# ~/.local/share/chezmoi/.chezmoidata/acp.json and MCP safe classifications from
+# .chezmoidata/mcp-tools.json.
+
+#Requires -Version 5.1
+$ErrorActionPreference = 'Stop'
+
+if ($args.Count -gt 0 -and $args[0] -ceq '--acp-help') {
+    @'
+Usage: acp [COPILOT_ARGS...]
+
+Defaults to interactive mode. Use --autopilot or --mode autopilot to opt in.
+Passes the shared model default explicitly; use --model to override it.
+Tool approval settings are unchanged.
+
+Environment:
+  ACP_MAX_AUTOPILOT_CONTINUES    Continuation cap when using Autopilot (default: 10).
+'@
+    exit 0
+}
+
+$maxAutopilotContinues = if ($env:ACP_MAX_AUTOPILOT_CONTINUES) { $env:ACP_MAX_AUTOPILOT_CONTINUES } else { '10' }
+if ($maxAutopilotContinues -notmatch '^[1-9][0-9]*$') {
+    [Console]::Error.WriteLine('acp: ACP_MAX_AUTOPILOT_CONTINUES must be a positive integer')
+    exit 2
+}
+
+$safeApprovals = @(
+{{- range concat .acp.shellApprovals.windows .acp.shellApprovals.common }}
+    'shell({{ . }})'
+{{- end }}
+{{- range $server, $config := .mcpTools }}
+{{- if ne $server "host-attachments" }}
+{{- range $tool := $config.safe }}
+    '{{ $server }}({{ $tool }})'
+{{- end }}
+{{- end }}
+{{- end }}
+)
+
+$modeArgs = @('--mode', 'interactive')
+$modelArgs = @('--model', '{{ .copilot.defaults.model }}')
+$skipValue = $false
+foreach ($argument in $args) {
+    if ($skipValue) { $skipValue = $false; continue }
+    if ($argument -ceq '--') { break }
+    # Prompt mode is non-interactive; Copilot rejects --mode alongside it.
+    if ($argument -cin @('-p', '--prompt')) { $modeArgs = @(); $skipValue = $true }
+    elseif ($argument -cin @('-i', '--interactive')) { $skipValue = $true }
+    elseif ($argument -cin @('--autopilot', '--plan') -or $argument -clike '--mode=*') { $modeArgs = @() }
+    elseif ($argument -ceq '--mode') { $modeArgs = @(); $skipValue = $true }
+    elseif ($argument -clike '--model=*') { $modelArgs = @() }
+    elseif ($argument -ceq '--model') { $modelArgs = @(); $skipValue = $true }
+}
+
+$permissionArgs = @($modeArgs) + @($modelArgs) + @(
+    '--max-autopilot-continues', $maxAutopilotContinues,
+    '--allow-tool=write'
+) + @($safeApprovals | ForEach-Object { "--allow-tool=$_" })
+
+& {{ .mcpTool.command }} copilot @permissionArgs @args
+exit $LASTEXITCODE

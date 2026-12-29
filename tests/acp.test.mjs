@@ -40,7 +40,8 @@ test("acp defaults to interactive execution and preserves explicit mode choices"
     assert.deepEqual(args.slice(-flags.length), flags);
   }
   assert.deepEqual(invoke(["--", "--autopilot"]).slice(0, 3), ["copilot", "--mode", "interactive"]);
-  assert.deepEqual(invoke(["--prompt", "--autopilot"]).slice(0, 3), ["copilot", "--mode", "interactive"]);
+  assert.ok(!invoke(["--prompt", "--autopilot"]).includes("interactive"));
+  assert.deepEqual(invoke(["--interactive", "--autopilot"]).slice(0, 3), ["copilot", "--mode", "interactive"]);
   for (const flags of [
     ["--model", "custom-model"],
     ["--model=custom-model"],
@@ -53,6 +54,38 @@ test("acp defaults to interactive execution and preserves explicit mode choices"
     assert.deepEqual(args.slice(-flags.length), flags);
   }
   for (const flags of [["--prompt", "--model=not-a-flag"], ["--", "--model=not-a-flag"]]) {
-    assert.deepEqual(invoke(flags).slice(3, 5), ["--model", copilot.defaults.model]);
+    const args = invoke(flags);
+    assert.deepEqual(args.slice(args.indexOf("--model"), args.indexOf("--model") + 2), ["--model", copilot.defaults.model]);
   }
+});
+
+test("Windows acp shares approvals and preserves explicit mode and model choices", t => {
+  const root = mkdtempSync("/mnt/c/Users/" + process.env.USER + "/AppData/Local/Temp/acp-ps1-test-");
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const windowsRoot = execFileSync("wslpath", ["-w", root], { encoding: "utf8" }).trim();
+  const source = fileURLToPath(new URL("../dot_local/bin/acp.ps1.tmpl", import.meta.url));
+  writeFileSync(join(root, "acp.ps1"), execFileSync("chezmoi", [
+    "execute-template", "--file", source,
+    "--override-data", JSON.stringify({ mcpTool: { command: `${windowsRoot}\\fake-copilot.cmd` } }),
+  ], { encoding: "utf8" }));
+  writeFileSync(join(root, "fake.js"), "console.log(JSON.stringify(process.argv.slice(2)));\n");
+  writeFileSync(join(root, "fake-copilot.cmd"), '@node "%~dp0fake.js" %*\r\n');
+  const invoke = args => JSON.parse(execFileSync("powershell.exe", [
+    "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", `${windowsRoot}\\acp.ps1`, ...args,
+  ], { cwd: root, encoding: "utf8" }));
+  const { acp, copilot } = JSON.parse(execFileSync("chezmoi", ["data", "--format", "json"], { encoding: "utf8" }));
+  const defaults = invoke([]);
+  assert.deepEqual(defaults.slice(0, 5), ["copilot", "--mode", "interactive", "--model", copilot.defaults.model]);
+  const approvals = defaults.filter(arg => arg.startsWith("--allow-tool=shell("));
+  assert.deepEqual(approvals, [...acp.shellApprovals.windows, ...acp.shellApprovals.common].map(rule => `--allow-tool=shell(${rule})`));
+  assert.ok(defaults.includes("--allow-tool=sbx-host(exec)"));
+  assert.ok(!defaults.some(arg => arg.startsWith("--allow-tool=host-attachments")));
+  for (const flags of [["--autopilot"], ["--mode", "plan"], ["--model", "custom-model"], ["--model=custom-model"]]) {
+    const args = invoke(flags);
+    assert.deepEqual(args.slice(-flags.length), flags);
+    const replaced = flags[0].startsWith("--model") ? copilot.defaults.model : "interactive";
+    assert.ok(!args.includes(replaced));
+  }
+  assert.ok(!invoke(["--prompt", "--autopilot"]).includes("interactive"));
+  assert.deepEqual(invoke(["--interactive", "--autopilot"]).slice(0, 3), ["copilot", "--mode", "interactive"]);
 });

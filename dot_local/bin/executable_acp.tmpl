@@ -34,38 +34,9 @@ if [[ ! "$max_autopilot_continues" =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 safe_approvals=(
-  'shell(jq:*)'
-  'shell(date:*)'
-  'shell(pwd)'
-  'shell(ls:*)'
-  'shell(cat:*)'
-  'shell(head:*)'
-  'shell(tail:*)'
-  'shell(wc:*)'
-  'shell(grep:*)'
-  'shell(file:*)'
-  'shell(stat:*)'
-  'shell(diff:*)'
-  'shell(cmp:*)'
-  'shell(readlink:*)'
-  'shell(realpath:*)'
-  'shell(rg --no-config:*)'
-  'shell(sort:*)'
-  'shell(find:*)'
-  'shell(git status:*)'
-  'shell(git diff:*)'
-  'shell(git log:*)'
-  'shell(git blame:*)'
-  'shell(git show:*)'
-  'shell(git rev-parse:*)'
-  'shell(git grep:*)'
-  'shell(git ls-files:*)'
-  'shell(git merge-base:*)'
-  'shell(git rev-list:*)'
-  'shell(git describe:*)'
-  'shell(git remote -v)'
-  'shell(git config --get:*)'
-  'shell(git config --get-regexp:*)'
+{{- range concat .acp.shellApprovals.linux .acp.shellApprovals.common }}
+  'shell({{ . }})'
+{{- end }}
 {{- range $server, $config := .mcpTools }}
 {{- range $tool := $config.safe }}
   '{{ $server }}({{ $tool }})'
@@ -83,7 +54,12 @@ for argument in "$@"; do
   fi
   case "$argument" in
     --) break ;;
-    -p|--prompt|-i|--interactive) skip_value=true ;;
+    # Prompt mode is non-interactive; Copilot rejects --mode alongside it.
+    -p|--prompt)
+      mode_args=()
+      skip_value=true
+      ;;
+    -i|--interactive) skip_value=true ;;
     --autopilot|--plan|--mode=*)
       mode_args=()
       ;;
