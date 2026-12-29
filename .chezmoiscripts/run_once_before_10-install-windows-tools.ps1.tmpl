@@ -63,11 +63,15 @@ if ($sshAgent -and ($sshAgent.Status -eq 'Running' -or $sshAgent.StartType -ne '
     }
 }
 
-Write-Host 'Setting up WSL ...'
-$proc = Start-Process -Verb RunAs -FilePath powershell.exe -ArgumentList '-Command',
-    'wsl --install --no-launch; wsl --update; wsl --install -d Ubuntu --no-launch' -Wait -PassThru
-if ($proc.ExitCode -ne 0) {
-    throw 'Failed to install or update WSL.'
+$env:WSL_UTF8 = '1'
+$distros = @(wsl.exe --list --quiet 2>$null | ForEach-Object { $_.Trim() })
+if ($distros -notcontains 'Ubuntu') {
+    Write-Host 'Setting up WSL ...'
+    $proc = Start-Process -Verb RunAs -FilePath powershell.exe -ArgumentList '-Command',
+        'wsl --install --no-launch; wsl --update; wsl --install -d Ubuntu --no-launch' -Wait -PassThru
+    if ($proc.ExitCode -ne 0) {
+        throw 'Failed to install or update WSL.'
+    }
 }
 
 if (-not (Get-Command {{ .mcpTool.command }} -ErrorAction SilentlyContinue)) {
