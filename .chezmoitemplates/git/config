@@ -15,6 +15,7 @@
 	autocrlf = false
 {{- if eq .chezmoi.os "windows" }}
 	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
+	longpaths = true
 {{- else }}
 	# known_hosts lives in ~/.ssh-agent (sandbox-readable) rather than ~/.ssh
 	# (sandbox-denied), so git ssh can verify hosts inside the Copilot CLI sandbox.

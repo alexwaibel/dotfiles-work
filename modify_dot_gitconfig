@@ -1,0 +1,14 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Owns only the marked block, so settings Git tools add elsewhere in
+       ~/.gitconfig survive applies and do not show up as drift. */ -}}
+{{- $begin := "# >>> chezmoi managed: edit .chezmoitemplates/git/config >>>" -}}
+{{- $end := "# <<< chezmoi managed <<<" -}}
+{{- $block := printf "(?s)%s.*?%s\\n?" (regexQuoteMeta $begin) (regexQuoteMeta $end) -}}
+{{- $rest := regexReplaceAll $block (.chezmoi.stdin | default "") "" | trim -}}
+{{ $begin }}
+{{ includeTemplate "git/config" . | trim }}
+{{ $end }}
+{{- if $rest }}
+
+{{ $rest }}
+{{- end }}

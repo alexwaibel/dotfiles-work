@@ -169,7 +169,7 @@ sbx diagnose
 ```bash
 chezmoi update          # Pull latest dotfiles and apply
 chezmoi diff            # Preview changes before applying
-chezmoi edit ~/.gitconfig  # Edit managed file (auto-updates source)
+chezmoi edit ~/.config/starship.toml  # Edit managed file (auto-updates source)
 chezmoi add ~/.newfile  # Add a new file to management
 chezmoi apply -v        # Apply after editing source files directly
 ```
