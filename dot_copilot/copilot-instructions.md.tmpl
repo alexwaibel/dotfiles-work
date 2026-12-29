@@ -91,18 +91,24 @@ Rules:
   `<branch-slug>` is the branch name's final segment (the `<workitem-id>-<short-description>` part).
 - The sandbox grants read/write to `~/repos`, so git and agent commands run in worktrees (which
   share the canonical repo's object store) without approval prompts.
-- Create with:
-  ```bash
-  git -C {{ .chezmoi.homeDir }}/repos/<repo> worktree add {{ .chezmoi.homeDir }}/repos/worktrees/<repo>/<slug> -b <branchPrefix><slug>
-  ```
-- Remove a finished worktree with `git -C {{ .chezmoi.homeDir }}/repos/<repo> worktree remove <path>` — don't `rm -rf`
-  the directory, which leaves a dangling registration needing `git worktree prune`.
-- In git commands that contact a remote (`fetch`, `pull`, `push`, `clone`, `ls-remote`, partial-clone
-  blob fetches), write the repository path or URL literally and absolutely, e.g.
-  `git -C {{ .chezmoi.homeDir }}/repos/<repo> fetch`, and run git directly rather than inside a
-  script. Never use `~`, `$HOME`, or shell variables there: the sandbox attaches Azure DevOps
-  credentials only when it can resolve the target repository from the command itself, and
+- Run git from inside the repository: begin the command with `cd <absolute path>;`, then
+  plain `git <subcommand>`, run directly rather than inside a script. Do not use `git -C`:
+  approval rules see `git -C` as the command, so even read-only git commands then prompt.
+  Write the path literally, never with `~`, `$HOME`, or variables: for remote operations
+  (`fetch`, `pull`, `push`, `ls-remote`, partial-clone blob fetches) the sandbox attaches Azure
+  DevOps credentials only when it can resolve the repository from the command itself, and
   otherwise git fails with `could not read Username ... terminal prompts disabled`.
+{{- if eq .chezmoi.os "windows" }}
+- Do not put `%` in PowerShell commands, as in `git log --format=%H`. PowerShell treats `%` as
+  `ForEach-Object`, so the command needs full-script approval. Use `--oneline` or another
+  format without `%`.
+{{- end }}
+- Create a worktree with:
+  ```
+  cd {{ .chezmoi.homeDir }}/repos/<repo>; git worktree add {{ .chezmoi.homeDir }}/repos/worktrees/<repo>/<slug> -b <branchPrefix><slug>
+  ```
+- Remove a finished worktree with `cd {{ .chezmoi.homeDir }}/repos/<repo>; git worktree remove <path>`; don't `rm -rf`
+  the directory, which leaves a dangling registration needing `git worktree prune`.
 
 # Docker Sandbox Delegation
 

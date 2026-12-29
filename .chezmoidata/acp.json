@@ -14,6 +14,8 @@
         "git merge-base:*",
         "git rev-list:*",
         "git describe:*",
+        "git fetch:*",
+        "git ls-remote:*",
         "git remote -v",
         "git config --get:*",
         "git config --get-regexp:*"

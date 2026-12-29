@@ -73,7 +73,7 @@ After the discussion checkpoint:
    if needed. For example:
 
    ```
-   git -C /absolute/canonical/repo bundle create ~/repos/.sbx-transfer/experiment.bundle HEAD
+   cd /absolute/canonical/repo; git bundle create ~/repos/.sbx-transfer/experiment.bundle HEAD
    ```
 
    `HEAD` is an example, not a default policy: fetch and select the task's
@@ -118,8 +118,8 @@ After the discussion checkpoint:
    and fetch it using host Git before reviewing. For example:
 
    ```
-   git -C /absolute/canonical/repo bundle verify /returned/download/path
-   git -C /absolute/canonical/repo fetch /returned/download/path HEAD:refs/review/experiment
+   cd /absolute/canonical/repo; git bundle verify /returned/download/path
+   cd /absolute/canonical/repo; git fetch /returned/download/path HEAD:refs/review/experiment
    ```
 
    Review and integrate in a host worktree under `~/repos/worktrees/`. Never

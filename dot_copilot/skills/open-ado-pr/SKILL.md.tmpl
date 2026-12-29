@@ -57,7 +57,7 @@ Create a review checkout that tracks the PR source branch.
    canonical repository, not a local checked-out branch. For example:
 
    ```bash
-   git -C <canonical-path> fetch <verified-remote> \
+   cd <canonical-path>; git fetch <verified-remote> \
      '+refs/heads/<source>:refs/copilot-review/pr-<id>/source' \
      '+refs/heads/<target>:refs/copilot-review/pr-<id>/target'
    ```
@@ -91,9 +91,9 @@ Create a review checkout that tracks the PR source branch.
    source remote-tracking branch:
 
    ```bash
-   git -C <canonical-path> worktree add <worktree-path> \
+   cd <canonical-path>; git worktree add <worktree-path> \
      -b <source-branch> <source-sha>
-   git -C <worktree-path> branch \
+   cd <worktree-path>; git branch \
      --set-upstream-to=<source-remote>/<source-branch> <source-branch>
    ```
 
@@ -108,7 +108,7 @@ Create a review checkout that tracks the PR source branch.
    repository, branch, and upstream identity and require an empty
    `git status --porcelain`. If HEAD is behind the fetched source, require
    `git merge-base --is-ancestor <head-sha> <source-sha>` to succeed, then run
-   `git -C <worktree-path> merge --ff-only <source-sha>` as a standalone action.
+   `cd <worktree-path>; git merge --ff-only <source-sha>` as a standalone action.
    If HEAD already equals the source SHA, no update is needed.
    Stop and explain local changes, local commits, divergence, a detected
    force-push, or a mismatched upstream; do not reset or replace the worktree
